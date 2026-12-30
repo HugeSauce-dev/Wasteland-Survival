@@ -12,8 +12,14 @@ var joystick_origin := Vector2(105, 0)
 
 var camera: Camera3D
 var pitch: float = 0.0
-var move_pad: Control
-var look_area: Control
+var health: float = 100.0
+var hunger: float = 100.0
+var thirst: float = 100.0
+var food_count: int = 0
+var water_count: int = 0
+var med_count: int = 0
+var survival_clock: float = 0.0
+var camera_ray_length: float = 3.2
 
 func _ready() -> void:
 	name = "Player"
@@ -29,6 +35,7 @@ func _ready() -> void:
 	camera.current = true
 	add_child(camera)
 	_build_touch_controls()
+	_update_hud()
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -50,10 +57,20 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
 	move_and_slide()
+	survival_clock += delta
+	if survival_clock >= 1.0:
+		survival_clock = 0.0
+		hunger = maxf(0.0, hunger - 0.18)
+		thirst = maxf(0.0, thirst - 0.28)
+		if hunger <= 0.0 or thirst <= 0.0:
+			health = maxf(0.0, health - 0.6)
+		_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_rotate_view(event.relative)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		_try_pickup()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
 			if event.position.x < get_viewport().get_visible_rect().size.x * 0.42 and joystick_touch_id == -1:
@@ -97,6 +114,20 @@ func _build_touch_controls() -> void:
 	jump_button.add_theme_font_size_override("font_size", 18)
 	jump_button.pressed.connect(_jump)
 	layer.add_child(jump_button)
+	var interact_button := Button.new()
+	interact_button.text = "USE"
+	interact_button.custom_minimum_size = Vector2(92, 62)
+	interact_button.anchor_left = 1.0
+	interact_button.anchor_right = 1.0
+	interact_button.anchor_top = 1.0
+	interact_button.anchor_bottom = 1.0
+	interact_button.offset_left = -224
+	interact_button.offset_right = -126
+	interact_button.offset_top = -95
+	interact_button.offset_bottom = -25
+	interact_button.add_theme_font_size_override("font_size", 18)
+	interact_button.pressed.connect(_try_pickup)
+	layer.add_child(interact_button)
 	var move_hint := Label.new()
 	move_hint.text = "MOVE"
 	move_hint.anchor_top = 1.0
@@ -123,3 +154,36 @@ func _build_touch_controls() -> void:
 func _jump() -> void:
 	if is_on_floor():
 		velocity.y = jump_velocity
+
+func _try_pickup() -> void:
+	var from := camera.global_position
+	var to := from + (-camera.global_transform.basis.z * camera_ray_length)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [self]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var target: Object = hit.get("collider")
+	if target == null or not target is Node3D or not target.is_in_group("loot"):
+		return
+	var kind: String = str(target.get_meta("loot_type", ""))
+	match kind:
+		"food":
+			food_count += 1
+			print("Canned food collected")
+		"water":
+			water_count += 1
+			print("Bottled water collected")
+		"med":
+			med_count += 1
+			print("Medical kit collected")
+	target.queue_free()
+	_update_hud()
+
+func _update_hud() -> void:
+	var game_root := get_parent()
+	if game_root and game_root.has_method("update_survival_hud"):
+		game_root.update_survival_hud(health, hunger, thirst, food_count, water_count, med_count)
+
+func _jump_action() -> void:
+	_jump()
