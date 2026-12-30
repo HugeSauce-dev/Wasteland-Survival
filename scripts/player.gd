@@ -260,33 +260,66 @@ func _build_weapon_viewmodel() -> void:
 	weapon_root.name = "FirstPersonWeapon"
 	weapon_root.position = Vector3(0.28, -0.25, -0.52)
 	camera.add_child(weapon_root)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.075, 0.085, 0.08)
-	dark.metallic = 0.72
-	dark.roughness = 0.38
-	var polymer := StandardMaterial3D.new()
-	polymer.albedo_color = Color(0.16, 0.13, 0.095)
-	polymer.roughness = 0.78
-	_add_weapon_box("Receiver", Vector3(0, 0, 0), Vector3(0.16, 0.13, 0.34), dark)
-	_add_weapon_box("Handguard", Vector3(0, 0.015, -0.27), Vector3(0.13, 0.11, 0.25), polymer)
-	_add_weapon_box("Stock", Vector3(0, -0.015, 0.28), Vector3(0.12, 0.12, 0.28), polymer)
-	_add_weapon_box("Grip", Vector3(0, -0.14, 0.08), Vector3(0.09, 0.2, 0.1), polymer)
-	_add_weapon_box("Magazine", Vector3(0, -0.18, -0.02), Vector3(0.11, 0.24, 0.13), dark)
-	var barrel := MeshInstance3D.new()
-	var barrel_mesh := CylinderMesh.new()
-	barrel_mesh.top_radius = 0.025
-	barrel_mesh.bottom_radius = 0.025
-	barrel_mesh.height = 0.48
-	barrel.mesh = barrel_mesh
-	barrel.material_override = dark
-	barrel.position = Vector3(0, 0.025, -0.53)
-	barrel.rotation.x = deg_to_rad(90)
-	weapon_root.add_child(barrel)
-	var sleeve_mat := StandardMaterial3D.new()
-	sleeve_mat.albedo_color = Color(0.22, 0.25, 0.21)
-	sleeve_mat.roughness = 0.95
-	_add_weapon_box("Right Sleeve", Vector3(0.23, -0.31, 0.13), Vector3(0.16, 0.13, 0.32), sleeve_mat)
-	_add_weapon_box("Left Sleeve", Vector3(-0.18, -0.28, -0.2), Vector3(0.15, 0.13, 0.3), sleeve_mat)
+	var steel := _weapon_material(Color(0.075, 0.085, 0.08), 0.82, 0.28)
+	var black_polymer := _weapon_material(Color(0.105, 0.095, 0.075), 0.05, 0.72)
+	var wood := _weapon_material(Color(0.25, 0.16, 0.085), 0.0, 0.82)
+	var brass := _weapon_material(Color(0.48, 0.34, 0.13), 0.65, 0.32)
+	var cloth := _weapon_material(Color(0.20, 0.23, 0.19), 0.0, 0.96)
+	var glove := _weapon_material(Color(0.12, 0.13, 0.105), 0.0, 0.94)
+	# AK-style receiver, wooden furniture and curved magazine.
+	_add_weapon_box("Steel receiver", Vector3(0, 0, 0), Vector3(0.17, 0.14, 0.34), steel)
+	_add_weapon_box("Dust cover", Vector3(0, 0.078, 0.015), Vector3(0.155, 0.035, 0.29), black_polymer)
+	_add_weapon_box("Wood handguard", Vector3(0, 0.012, -0.265), Vector3(0.145, 0.105, 0.27), wood)
+	_add_weapon_box("Upper handguard", Vector3(0, 0.078, -0.265), Vector3(0.12, 0.025, 0.25), black_polymer)
+	_add_weapon_box("Wood stock", Vector3(0, -0.012, 0.31), Vector3(0.13, 0.13, 0.31), wood)
+	_add_weapon_box("Butt plate", Vector3(0, -0.012, 0.47), Vector3(0.135, 0.14, 0.025), steel)
+	_add_weapon_box("Pistol grip", Vector3(0, -0.145, 0.095), Vector3(0.085, 0.20, 0.105), black_polymer)
+	_add_weapon_box("Magazine body", Vector3(0, -0.17, -0.025), Vector3(0.105, 0.23, 0.14), steel)
+	_add_weapon_box("Magazine base", Vector3(0, -0.292, -0.025), Vector3(0.11, 0.025, 0.145), black_polymer)
+	# Barrel, gas tube, front sight and muzzle.
+	_add_weapon_cylinder("Barrel", Vector3(0, 0.025, -0.56), 0.022, 0.62, steel, 90)
+	_add_weapon_cylinder("Gas tube", Vector3(0, 0.095, -0.31), 0.018, 0.36, steel, 90)
+	_add_weapon_cylinder("Muzzle brake", Vector3(0, 0.025, -0.89), 0.035, 0.105, steel, 90)
+	_add_weapon_box("Front sight post", Vector3(0, 0.13, -0.68), Vector3(0.035, 0.09, 0.035), steel)
+	_add_weapon_box("Rear sight", Vector3(0, 0.12, -0.10), Vector3(0.075, 0.055, 0.06), steel)
+	_add_weapon_box("Top rail", Vector3(0, 0.105, -0.12), Vector3(0.055, 0.018, 0.27), black_polymer)
+	_add_weapon_box("Trigger guard", Vector3(0, -0.105, 0.055), Vector3(0.09, 0.018, 0.12), steel)
+	_add_weapon_box("Trigger", Vector3(0, -0.13, 0.02), Vector3(0.018, 0.055, 0.025), brass)
+	_add_weapon_box("Safety lever", Vector3(0.092, 0.015, 0.045), Vector3(0.012, 0.065, 0.12), steel)
+	_add_weapon_box("Charging handle", Vector3(0.105, 0.075, -0.035), Vector3(0.045, 0.025, 0.035), steel)
+	# Forearms extend from the lower screen edges toward the rifle.
+	_add_weapon_box("Left forearm sleeve", Vector3(-0.24, -0.34, -0.22), Vector3(0.17, 0.16, 0.34), cloth)
+	_add_weapon_box("Right forearm sleeve", Vector3(0.25, -0.34, 0.13), Vector3(0.17, 0.16, 0.32), cloth)
+	# Gloved support hand wraps around the handguard.
+	_add_weapon_box("Support palm", Vector3(-0.16, -0.155, -0.245), Vector3(0.14, 0.105, 0.15), glove)
+	for i in range(4):
+		_add_weapon_box("Support finger " + str(i), Vector3(-0.105 + i * 0.018, -0.205, -0.30 + i * 0.025), Vector3(0.025, 0.045, 0.13), glove)
+	_add_weapon_box("Support thumb", Vector3(-0.235, -0.115, -0.19), Vector3(0.045, 0.055, 0.15), glove)
+	# Firing hand grips the pistol grip; fingers curl around its front.
+	_add_weapon_box("Firing palm", Vector3(0.135, -0.15, 0.105), Vector3(0.13, 0.11, 0.14), glove)
+	for i in range(4):
+		_add_weapon_box("Firing finger " + str(i), Vector3(0.09 + i * 0.022, -0.205, 0.045 + i * 0.018), Vector3(0.024, 0.045, 0.085), glove)
+	_add_weapon_box("Firing thumb", Vector3(0.205, -0.12, 0.13), Vector3(0.045, 0.055, 0.13), glove)
+
+func _weapon_material(color: Color, metal: float, rough: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = metal
+	mat.roughness = rough
+	return mat
+
+func _add_weapon_cylinder(label: String, pos: Vector3, radius: float, length: float, material: Material, angle: float) -> void:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = length
+	part.mesh = mesh
+	part.material_override = material
+	part.position = pos
+	part.rotation.x = deg_to_rad(angle)
+	weapon_root.add_child(part)
 
 func _add_weapon_box(label: String, pos: Vector3, dimensions: Vector3, material: Material) -> void:
 	var part := MeshInstance3D.new()
