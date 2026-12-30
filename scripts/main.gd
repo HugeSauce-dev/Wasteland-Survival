@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
 var status_label: Label
 var inventory_label: Label
 
@@ -9,6 +10,7 @@ func _ready() -> void:
 	_build_player()
 	_build_hud()
 	_build_loot()
+	_build_zombies()
 
 func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
@@ -95,13 +97,27 @@ func _build_hud() -> void:
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(0.72, 0.75, 0.72))
 	layer.add_child(hint)
-	update_survival_hud(100.0, 100.0, 100.0, 0, 0, 0)
+	update_survival_hud(100.0, 100.0, 100.0, 0, 0, 0, 12, 48)
 
-func update_survival_hud(health: float, hunger: float, thirst: float, food: int, water: int, meds: int) -> void:
+func update_survival_hud(health: float, hunger: float, thirst: float, food: int, water: int, meds: int, ammo: int, reserve: int) -> void:
 	if is_instance_valid(status_label):
 		status_label.text = "HEALTH %d   HUNGER %d   THIRST %d" % [roundi(health), roundi(hunger), roundi(thirst)]
 	if is_instance_valid(inventory_label):
-		inventory_label.text = "PACK  |  Food: %d   Water: %d   Medkits: %d" % [food, water, meds]
+		inventory_label.text = "PACK | Food: %d  Water: %d  Medkits: %d  Ammo: %d/%d" % [food, water, meds, ammo, reserve]
+
+func _build_zombies() -> void:
+	var player := get_node("Player")
+	_spawn_zombie(Vector3(18, 0, 12), player)
+	_spawn_zombie(Vector3(29, 0, -12), player)
+	_spawn_zombie(Vector3(-22, 0, -18), player)
+
+func _spawn_zombie(pos: Vector3, target: Node3D) -> void:
+	var zombie := CharacterBody3D.new()
+	zombie.name = "Wasteland Zombie"
+	zombie.set_script(ZOMBIE_SCRIPT)
+	zombie.position = pos
+	zombie.set("target", target)
+	add_child(zombie)
 
 func _build_loot() -> void:
 	_add_loot("Bottled Water", "water", Vector3(-3, 0.65, 1), Color(0.12, 0.48, 0.85))
