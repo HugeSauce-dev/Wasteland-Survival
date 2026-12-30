@@ -103,7 +103,6 @@ func _die() -> void:
 	fall.set_parallel(true)
 	fall.tween_property(self, "rotation:z", deg_to_rad(82.0), 0.55)
 	fall.tween_property(self, "position:y", 0.12, 0.55)
-	fall.tween_property(self, "modulate:a", 0.0, 1.1).set_delay(0.35)
 	await fall.finished
 	queue_free()
 
