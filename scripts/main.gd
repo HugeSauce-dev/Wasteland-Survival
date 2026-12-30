@@ -1,11 +1,14 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+var status_label: Label
+var inventory_label: Label
 
 func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_hud()
+	_build_loot()
 
 func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
@@ -28,7 +31,6 @@ func _build_world() -> void:
 	add_child(world_env)
 
 	_make_box("Wasteland Ground", Vector3(0, -0.6, 0), Vector3(180, 1, 180), Color(0.27, 0.25, 0.19))
-	# Bunker floor and four concrete walls form the first safe room.
 	_make_box("Bunker Floor", Vector3(0, 0, 0), Vector3(18, 0.35, 18), Color(0.32, 0.34, 0.35))
 	_make_box("Back Wall", Vector3(0, 2, -9), Vector3(18, 4, 0.5), Color(0.24, 0.27, 0.29))
 	_make_box("Left Wall", Vector3(-9, 2, 0), Vector3(0.5, 4, 18), Color(0.24, 0.27, 0.29))
@@ -36,7 +38,6 @@ func _build_world() -> void:
 	_make_box("Ceiling", Vector3(0, 4.2, 0), Vector3(18, 0.4, 18), Color(0.19, 0.21, 0.22))
 	_make_box("Front Left", Vector3(-6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
 	_make_box("Front Right", Vector3(6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
-	# Simple ruined structures outside make the wasteland readable at a distance.
 	_make_box("Ruined Building A", Vector3(24, 3, -18), Vector3(12, 6, 10), Color(0.34, 0.29, 0.23))
 	_make_box("Ruined Building B", Vector3(-28, 2, -30), Vector3(15, 4, 12), Color(0.31, 0.30, 0.27))
 	_make_box("Concrete Debris", Vector3(18, 0.7, 22), Vector3(5, 1.4, 3), Color(0.38, 0.36, 0.31))
@@ -72,15 +73,62 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "HUD"
 	add_child(layer)
-	var label := Label.new()
-	label.text = "WASTELAND SURVIVAL  |  BUNKER SAFE ZONE"
-	label.position = Vector2(18, 16)
-	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_color", Color(0.86, 0.83, 0.72))
-	layer.add_child(label)
+	var title := Label.new()
+	title.text = "WASTELAND SURVIVAL  |  BUNKER SAFE ZONE"
+	title.position = Vector2(18, 12)
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", Color(0.9, 0.85, 0.72))
+	layer.add_child(title)
+	status_label = Label.new()
+	status_label.position = Vector2(18, 42)
+	status_label.add_theme_font_size_override("font_size", 17)
+	status_label.add_theme_color_override("font_color", Color(0.8, 0.9, 0.78))
+	layer.add_child(status_label)
+	inventory_label = Label.new()
+	inventory_label.position = Vector2(18, 70)
+	inventory_label.add_theme_font_size_override("font_size", 16)
+	inventory_label.add_theme_color_override("font_color", Color(0.9, 0.84, 0.68))
+	layer.add_child(inventory_label)
 	var hint := Label.new()
-	hint.text = "Explore the wasteland. Your bunker is your safe zone."
-	hint.position = Vector2(18, 46)
-	hint.add_theme_font_size_override("font_size", 15)
+	hint.text = "Find supplies. Keep hunger and thirst above zero."
+	hint.position = Vector2(18, 100)
+	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(0.72, 0.75, 0.72))
 	layer.add_child(hint)
+	update_survival_hud(100.0, 100.0, 100.0, 0, 0, 0)
+
+func update_survival_hud(health: float, hunger: float, thirst: float, food: int, water: int, meds: int) -> void:
+	if is_instance_valid(status_label):
+		status_label.text = "HEALTH %d   HUNGER %d   THIRST %d" % [roundi(health), roundi(hunger), roundi(thirst)]
+	if is_instance_valid(inventory_label):
+		inventory_label.text = "PACK  |  Food: %d   Water: %d   Medkits: %d" % [food, water, meds]
+
+func _build_loot() -> void:
+	_add_loot("Bottled Water", "water", Vector3(-3, 0.65, 1), Color(0.12, 0.48, 0.85))
+	_add_loot("Canned Food", "food", Vector3(3, 0.65, -2), Color(0.68, 0.48, 0.18))
+	_add_loot("Medical Kit", "med", Vector3(5, 0.65, 4), Color(0.72, 0.18, 0.16))
+	_add_loot("Wasteland Water", "water", Vector3(20, 0.65, 18), Color(0.12, 0.48, 0.85))
+	_add_loot("Wasteland Rations", "food", Vector3(25, 0.65, 15), Color(0.68, 0.48, 0.18))
+
+func _add_loot(label: String, kind: String, pos: Vector3, tint: Color) -> void:
+	var item := StaticBody3D.new()
+	item.name = label
+	item.position = pos
+	item.add_to_group("loot")
+	item.set_meta("loot_type", kind)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.55, 0.65, 0.55)
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = 0.18
+	material.roughness = 0.48
+	mesh_instance.material_override = material
+	item.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.6, 0.7, 0.6)
+	collision.shape = shape
+	item.add_child(collision)
+	add_child(item)
