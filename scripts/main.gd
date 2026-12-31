@@ -41,7 +41,11 @@ func _build_world() -> void:
 	add_child(world_env)
 
 	var dirt := _surface_material(Color(0.25, 0.22, 0.16), 1.0)
-	_make_box("Wasteland Ground", Vector3(0, -0.6, 0), Vector3(180, 1, 180), Color(0.25, 0.22, 0.16))
+	# Surface terrain is split around the bunker stairwell so the entrance stays open.
+	_make_box("Wasteland Ground West", Vector3(-46.5, -0.6, 0), Vector3(87, 1, 180), Color(0.25, 0.22, 0.16))
+	_make_box("Wasteland Ground East", Vector3(46.5, -0.6, 0), Vector3(87, 1, 180), Color(0.25, 0.22, 0.16))
+	_make_box("Wasteland Ground North", Vector3(0, -0.6, -45), Vector3(6, 1, 90), Color(0.25, 0.22, 0.16))
+	_make_box("Wasteland Ground South", Vector3(0, -0.6, 51), Vector3(6, 1, 78), Color(0.25, 0.22, 0.16))
 	# Cracked access road leading away from the bunker into the ruined district.
 	_make_box("Broken Asphalt Road", Vector3(0, -0.055, 47), Vector3(8.5, 0.09, 92), Color(0.105, 0.11, 0.105))
 	for z in range(8, 91, 12):
@@ -49,20 +53,38 @@ func _build_world() -> void:
 	_prop_box("Roadside left curb", Vector3(-4.45, -0.015, 47), Vector3(0.22, 0.18, 92), Color(0.31, 0.29, 0.25))
 	_prop_box("Roadside right curb", Vector3(4.45, -0.015, 47), Vector3(0.22, 0.18, 92), Color(0.31, 0.29, 0.25))
 
-	# Bunker safe room: solid concrete shell with an open entrance.
-	_make_box("Bunker Floor", Vector3(0, 0, 0), Vector3(18, 0.35, 18), Color(0.32, 0.34, 0.35))
-	_make_box("Back Wall", Vector3(0, 2, -9), Vector3(18, 4, 0.5), Color(0.24, 0.27, 0.29))
-	_make_box("Left Wall", Vector3(-9, 2, 0), Vector3(0.5, 4, 18), Color(0.24, 0.27, 0.29))
-	_make_box("Right Wall", Vector3(9, 2, 0), Vector3(0.5, 4, 18), Color(0.24, 0.27, 0.29))
-	_make_box("Ceiling", Vector3(0, 4.2, 0), Vector3(18, 0.4, 18), Color(0.19, 0.21, 0.22))
-	_make_box("Front Left", Vector3(-6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
-	_make_box("Front Right", Vector3(6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
-	_prop_box("Bunker blast door", Vector3(0, 1.75, 8.72), Vector3(6.6, 3.5, 0.18), Color(0.12, 0.16, 0.16))
-	_prop_box("Door warning stripe", Vector3(0, 0.22, 8.60), Vector3(5.8, 0.12, 0.025), Color(0.78, 0.48, 0.12))
-	_prop_box("Bunker ventilation unit", Vector3(-7.2, 4.55, -6.8), Vector3(2.0, 0.55, 1.5), Color(0.17, 0.19, 0.18))
+	# Underground bunker: floor and room are fully below the wasteland surface.
+	_make_box("Bunker reinforced floor", Vector3(0, -5.2, 0), Vector3(18, 0.35, 18), Color(0.32, 0.34, 0.35))
+	_make_box("Bunker rear wall", Vector3(0, -2.85, -9), Vector3(18, 4.7, 0.5), Color(0.24, 0.27, 0.29))
+	_make_box("Bunker left wall", Vector3(-9, -2.85, 0), Vector3(0.5, 4.7, 18), Color(0.24, 0.27, 0.29))
+	_make_box("Bunker right wall", Vector3(9, -2.85, 0), Vector3(0.5, 4.7, 18), Color(0.24, 0.27, 0.29))
+	_make_box("Bunker ceiling", Vector3(0, -0.35, 0), Vector3(18, 0.4, 18), Color(0.19, 0.21, 0.22))
+	# Front wall is split to form a clear passage into the stairwell.
+	_make_box("Bunker front left", Vector3(-6.2, -2.85, 9), Vector3(5.6, 4.7, 0.5), Color(0.24, 0.27, 0.29))
+	_make_box("Bunker front right", Vector3(6.2, -2.85, 9), Vector3(5.6, 4.7, 0.5), Color(0.24, 0.27, 0.29))
+	_make_box("Bunker entrance lintel", Vector3(0, -0.85, 9), Vector3(6.8, 0.6, 0.5), Color(0.24, 0.27, 0.29))
+	_prop_box("Bunker blast door folded open", Vector3(3.65, -2.85, 8.72), Vector3(0.18, 3.5, 6.2), Color(0.12, 0.16, 0.16))
+	_prop_box("Door warning stripe", Vector3(3.53, -4.55, 8.60), Vector3(0.025, 0.12, 5.8), Color(0.78, 0.48, 0.12))
+	_prop_box("Bunker ventilation unit", Vector3(-7.2, -0.05, -6.8), Vector3(2.0, 0.55, 1.5), Color(0.17, 0.19, 0.18))
 	for i in range(5):
-		_prop_box("Vent grille", Vector3(-7.2, 4.84, -7.35 + float(i) * 0.25), Vector3(1.45, 0.035, 0.07), Color(0.055, 0.065, 0.06))
+		_prop_box("Vent grille", Vector3(-7.2, 0.24, -7.35 + float(i) * 0.25), Vector3(1.45, 0.035, 0.07), Color(0.055, 0.065, 0.06))
 
+	# Concrete stairwell rises from the bunker entrance to an open surface exit.
+	for i in range(10):
+		var step_z := 9.65 + float(i) * 1.05
+		var step_top := -4.65 + float(i) * 0.48
+		var step := _prop_box("Bunker stair tread", Vector3(0, step_top - 0.13, step_z), Vector3(4.2, 0.26, 1.18), Color(0.29, 0.30, 0.29))
+		_prop_box("Stair nosing", Vector3(0, step_top + 0.015, step_z - 0.48), Vector3(4.2, 0.045, 0.08), Color(0.42, 0.39, 0.31))
+	# Tall retaining walls follow the stair slope and keep the player on the steps.
+	for i in range(5):
+		var wall_z := 11.0 + float(i) * 2.0
+		var wall_y := -3.85 + float(i) * 0.96
+		_make_box("Stairwell left retaining wall", Vector3(-2.35, wall_y, wall_z), Vector3(0.28, 3.0, 2.2), Color(0.23, 0.25, 0.24))
+		_make_box("Stairwell right retaining wall", Vector3(2.35, wall_y, wall_z), Vector3(0.28, 3.0, 2.2), Color(0.23, 0.25, 0.24))
+	_prop_box("Surface stairwell rim left", Vector3(-2.65, 0.05, 19.8), Vector3(0.35, 0.35, 5.0), Color(0.30, 0.31, 0.29))
+	_prop_box("Surface stairwell rim right", Vector3(2.65, 0.05, 19.8), Vector3(0.35, 0.35, 5.0), Color(0.30, 0.31, 0.29))
+	_prop_box("Bunker entrance warning sign", Vector3(0, 2.0, 22.0), Vector3(3.0, 1.1, 0.14), Color(0.18, 0.23, 0.19))
+	_prop_box("Bunker entrance sign stripe", Vector3(0, 2.0, 21.9), Vector3(2.4, 0.08, 0.03), Color(0.78, 0.55, 0.18))
 	# Ruined roadside buildings with actual open interiors, doors and windows.
 	_build_ruined_house(Vector3(27, 0, -28), 0)
 	_build_ruined_house(Vector3(-34, 0, -37), 1)
@@ -359,7 +381,7 @@ func _build_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 1.2, 4)
+	player.position = Vector3(0, -5.0, 3.5)
 	add_child(player)
 
 func _build_hud() -> void:
@@ -411,9 +433,9 @@ func _spawn_zombie(pos: Vector3, target: Node3D) -> void:
 	add_child(zombie)
 
 func _build_loot() -> void:
-	_add_loot("Bottled Water", "water", Vector3(-3, 0.65, 1), Color(0.12, 0.48, 0.85))
-	_add_loot("Canned Food", "food", Vector3(3, 0.65, -2), Color(0.68, 0.48, 0.18))
-	_add_loot("Medical Kit", "med", Vector3(5, 0.65, 4), Color(0.72, 0.18, 0.16))
+	_add_loot("Bottled Water", "water", Vector3(-3, -4.35, 1), Color(0.12, 0.48, 0.85))
+	_add_loot("Canned Food", "food", Vector3(3, -4.35, -2), Color(0.68, 0.48, 0.18))
+	_add_loot("Medical Kit", "med", Vector3(5, -4.35, 4), Color(0.72, 0.18, 0.16))
 	_add_loot("Wasteland Water", "water", Vector3(20, 0.65, 18), Color(0.12, 0.48, 0.85))
 	_add_loot("Wasteland Rations", "food", Vector3(25, 0.65, 15), Color(0.68, 0.48, 0.18))
 
