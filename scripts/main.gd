@@ -86,8 +86,7 @@ func _build_world() -> void:
 		_make_box("Stairwell right retaining wall", Vector3(2.35, wall_y, wall_z), Vector3(0.28, 3.0, 2.2), Color(0.23, 0.25, 0.24))
 	_prop_box("Surface stairwell rim left", Vector3(-2.65, 0.05, 19.8), Vector3(0.35, 0.35, 5.0), Color(0.30, 0.31, 0.29))
 	_prop_box("Surface stairwell rim right", Vector3(2.65, 0.05, 19.8), Vector3(0.35, 0.35, 5.0), Color(0.30, 0.31, 0.29))
-	_prop_box("Bunker entrance warning sign", Vector3(0, 2.0, 22.0), Vector3(3.0, 1.1, 0.14), Color(0.18, 0.23, 0.19))
-	_prop_box("Bunker entrance sign stripe", Vector3(0, 2.0, 21.9), Vector3(2.4, 0.08, 0.03), Color(0.78, 0.55, 0.18))
+	_build_bunker_surface_entrance()
 	# Ruined roadside buildings with actual open interiors, doors and windows.
 	_build_ruined_house(Vector3(27, 0, -28), 0)
 	_build_ruined_house(Vector3(-34, 0, -37), 1)
@@ -134,6 +133,157 @@ func _build_world() -> void:
 		var pz := rng.randf_range(12.0, 88.0)
 		if absf(px) > 5.5:
 			_prop_box("Scattered concrete rubble", Vector3(px, 0.15, pz), Vector3(rng.randf_range(0.3, 1.2), rng.randf_range(0.2, 0.6), rng.randf_range(0.3, 1.0)), Color(0.34, 0.32, 0.27))
+
+func _build_bunker_surface_entrance() -> void:
+	# Medium-sized, partly buried apocalypse entrance inspired by the rusty double-blast-door concept.
+	# The stairwell remains open and walkable; both door leaves are swung outward.
+	_make_box("Bunker exterior landing", Vector3(0, -0.22, 23.35), Vector3(6.0, 0.24, 3.4), Color(0.27, 0.28, 0.26))
+
+	# Reinforced concrete portal, roof cap and battered side wings.
+	_make_box("Entrance left concrete pier", Vector3(-2.55, 1.45, 22.0), Vector3(0.62, 2.9, 0.9), Color(0.25, 0.27, 0.26))
+	_make_box("Entrance right concrete pier", Vector3(2.55, 1.45, 22.0), Vector3(0.62, 2.9, 0.9), Color(0.25, 0.27, 0.26))
+	_make_box("Entrance reinforced lintel", Vector3(0, 3.02, 22.0), Vector3(5.7, 0.62, 1.0), Color(0.22, 0.24, 0.23))
+	_make_box("Entrance buried roof slab", Vector3(0, 3.35, 21.15), Vector3(6.5, 0.34, 2.7), Color(0.23, 0.25, 0.23))
+	_make_box("Entrance left wing wall", Vector3(-3.25, 0.78, 20.45), Vector3(0.48, 1.55, 4.0), Color(0.25, 0.26, 0.24))
+	_make_box("Entrance right wing wall", Vector3(3.25, 0.78, 20.45), Vector3(0.48, 1.55, 4.0), Color(0.25, 0.26, 0.24))
+	_make_box("Left damaged portal brace", Vector3(-2.93, 1.45, 21.75), Vector3(0.22, 2.2, 1.1), Color(0.18, 0.20, 0.19))
+	_make_box("Right damaged portal brace", Vector3(2.93, 1.45, 21.75), Vector3(0.22, 2.2, 1.1), Color(0.18, 0.20, 0.19))
+
+	# Earthen shoulders help the structure look buried in the wasteland instead of freestanding.
+	for side in [-1.0, 1.0]:
+		var berm := MeshInstance3D.new()
+		berm.name = "Overgrown earth berm"
+		var berm_mesh := SphereMesh.new()
+		berm_mesh.radius = 1.0
+		berm_mesh.height = 2.0
+		berm.mesh = berm_mesh
+		berm.material_override = _surface_material(Color(0.20, 0.19, 0.13), 1.0)
+		berm.position = Vector3(side * 4.0, 0.02, 20.9)
+		berm.scale = Vector3(2.2, 0.72, 2.8)
+		add_child(berm)
+
+	# Two thick steel leaves on hinge pivots. They stand partly open so the stairwell stays usable.
+	_add_bunker_blast_door("Left blast door", Vector3(-2.22, 1.38, 22.0), 1.02, -deg_to_rad(48.0))
+	_add_bunker_blast_door("Right blast door", Vector3(2.22, 1.38, 22.0), -1.02, deg_to_rad(48.0))
+
+	# Rusted frame plates, exposed bolts and battered warning markings.
+	_prop_box("Left door frame steel", Vector3(-2.16, 1.42, 22.48), Vector3(0.16, 2.78, 0.12), Color(0.24, 0.13, 0.085))
+	_prop_box("Right door frame steel", Vector3(2.16, 1.42, 22.48), Vector3(0.16, 2.78, 0.12), Color(0.24, 0.13, 0.085))
+	for i in range(7):
+		var stripe_x := -1.65 + float(i) * 0.55
+		_prop_box("Lintel hazard stripe", Vector3(stripe_x, 3.02, 22.53), Vector3(0.24, 0.12, 0.045), Color(0.72, 0.39, 0.10) if i % 2 == 0 else Color(0.075, 0.08, 0.075))
+
+	# Red emergency beacons on both sides of the entrance.
+	for side in [-1.0, 1.0]:
+		var beacon := MeshInstance3D.new()
+		beacon.name = "Red bunker warning beacon"
+		var beacon_mesh := SphereMesh.new()
+		beacon_mesh.radius = 0.14
+		beacon_mesh.height = 0.28
+		beacon.mesh = beacon_mesh
+		var beacon_mat := StandardMaterial3D.new()
+		beacon_mat.albedo_color = Color(0.65, 0.035, 0.02)
+		beacon_mat.emission_enabled = true
+		beacon_mat.emission = Color(0.9, 0.025, 0.01)
+		beacon_mat.emission_energy_multiplier = 1.8
+		beacon.material_override = beacon_mat
+		beacon.position = Vector3(side * 2.78, 2.72, 22.52)
+		add_child(beacon)
+		var warning_light := OmniLight3D.new()
+		warning_light.name = "Red entrance warning light"
+		warning_light.position = Vector3(side * 2.78, 2.72, 22.35)
+		warning_light.light_color = Color(1.0, 0.045, 0.02)
+		warning_light.light_energy = 1.1
+		warning_light.omni_range = 4.5
+		add_child(warning_light)
+
+	# Small access keypad, conduit and a battered warning plaque.
+	_prop_box("Entrance keypad housing", Vector3(-2.94, 1.42, 22.48), Vector3(0.32, 0.48, 0.12), Color(0.075, 0.09, 0.085))
+	_prop_box("Keypad green status display", Vector3(-2.94, 1.53, 22.555), Vector3(0.18, 0.09, 0.025), Color(0.12, 0.48, 0.22))
+	_prop_box("Keypad lower buttons", Vector3(-2.94, 1.34, 22.555), Vector3(0.20, 0.12, 0.025), Color(0.48, 0.43, 0.31))
+	_prop_box("Warning plaque", Vector3(0, 3.02, 22.57), Vector3(1.65, 0.28, 0.08), Color(0.12, 0.13, 0.12))
+	_prop_box("Warning plaque red stripe", Vector3(0, 2.91, 22.62), Vector3(1.25, 0.035, 0.025), Color(0.72, 0.055, 0.025))
+
+	# Surface rubble, broken concrete and rusted debris around the threshold.
+	var rubble_a := _prop_box("Entrance rubble left", Vector3(-3.45, 0.18, 22.9), Vector3(1.25, 0.34, 0.85), Color(0.31, 0.29, 0.25))
+	rubble_a.rotation = Vector3(0.08, 0.42, 0.16)
+	var rubble_b := _prop_box("Entrance rubble right", Vector3(3.55, 0.16, 22.75), Vector3(1.05, 0.28, 0.72), Color(0.29, 0.28, 0.24))
+	rubble_b.rotation = Vector3(-0.12, -0.5, -0.18)
+	var broken_slab := _prop_box("Broken concrete at entrance", Vector3(-2.75, 0.12, 19.5), Vector3(1.5, 0.22, 0.8), Color(0.34, 0.31, 0.26))
+	broken_slab.rotation.y = 0.35
+	for i in range(5):
+		var weed := MeshInstance3D.new()
+		weed.name = "Entrance dead weed"
+		var weed_mesh := CylinderMesh.new()
+		weed_mesh.top_radius = 0.012
+		weed_mesh.bottom_radius = 0.035
+		weed_mesh.height = 0.48 + float(i % 3) * 0.12
+		weed.mesh = weed_mesh
+		weed.material_override = _surface_material(Color(0.16, 0.18, 0.10), 1.0)
+		weed.position = Vector3(-3.8 + float(i) * 1.8, 0.28, 24.1 + float(i % 2) * 0.45)
+		weed.rotation.z = deg_to_rad(float(i % 3 - 1) * 18.0)
+		add_child(weed)
+
+func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset_x: float, open_angle: float) -> void:
+	var hinge := Node3D.new()
+	hinge.name = label + " hinge"
+	hinge.position = hinge_position
+	hinge.rotation.y = open_angle
+	add_child(hinge)
+
+	var panel := MeshInstance3D.new()
+	panel.name = label + " armored steel leaf"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(2.04, 2.72, 0.22)
+	panel.mesh = panel_mesh
+	panel.material_override = _surface_material(Color(0.16, 0.19, 0.17), 0.94)
+	panel.position = Vector3(panel_offset_x, 0, 0)
+	hinge.add_child(panel)
+
+	# Raised reinforcement ribs and a central locking spine give each leaf real blast-door depth.
+	for y in [-0.92, 0.0, 0.92]:
+		var rib := MeshInstance3D.new()
+		rib.name = "Rusted door reinforcement rib"
+		var rib_mesh := BoxMesh.new()
+		rib_mesh.size = Vector3(1.88, 0.13, 0.10)
+		rib.mesh = rib_mesh
+		rib.material_override = _surface_material(Color(0.27, 0.16, 0.105), 0.88)
+		rib.position = Vector3(panel_offset_x, y, 0.16)
+		hinge.add_child(rib)
+
+	var lock_bar := MeshInstance3D.new()
+	lock_bar.name = "Door locking bar"
+	var lock_mesh := BoxMesh.new()
+	lock_mesh.size = Vector3(0.14, 2.35, 0.13)
+	lock_bar.mesh = lock_mesh
+	lock_bar.material_override = _surface_material(Color(0.075, 0.085, 0.08), 0.82)
+	lock_bar.position = Vector3(panel_offset_x, 0, 0.18)
+	hinge.add_child(lock_bar)
+
+	# Three large hinge barrels on the outer edge of each steel leaf.
+	for y in [-0.92, 0.0, 0.92]:
+		var hinge_barrel := MeshInstance3D.new()
+		hinge_barrel.name = "Blast door hinge barrel"
+		var barrel_mesh := CylinderMesh.new()
+		barrel_mesh.top_radius = 0.095
+		barrel_mesh.bottom_radius = 0.095
+		barrel_mesh.height = 0.24
+		hinge_barrel.mesh = barrel_mesh
+		hinge_barrel.material_override = _surface_material(Color(0.25, 0.13, 0.075), 0.9)
+		hinge_barrel.position = Vector3(0, y, 0.16)
+		hinge.add_child(hinge_barrel)
+
+	var handle := MeshInstance3D.new()
+	handle.name = "Blast door locking handle"
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.22
+	handle_mesh.bottom_radius = 0.22
+	handle_mesh.height = 0.07
+	handle.mesh = handle_mesh
+	handle.material_override = _surface_material(Color(0.31, 0.25, 0.17), 0.72)
+	handle.position = Vector3(panel_offset_x, 0, 0.25)
+	handle.rotation.x = deg_to_rad(90.0)
+	hinge.add_child(handle)
 
 func _surface_material(tint: Color, roughness: float) -> StandardMaterial3D:
 	var maps := _get_weathered_maps(tint)
