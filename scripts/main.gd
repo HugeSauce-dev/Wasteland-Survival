@@ -215,6 +215,16 @@ func _build_ruined_house(origin: Vector3, style: int) -> void:
 	_prop_box("Exposed roof beam", origin + Vector3(3.7, 3.7, -1.4), Vector3(0.22, 0.22, 7.0), Color(0.20, 0.16, 0.12))
 	_prop_box("Window sill", origin + Vector3(2.0, 1.2, -4.55), Vector3(3.0, 0.18, 0.3), concrete)
 	_prop_box("Interior debris", origin + Vector3(-2.0, 0.35, 1.0), Vector3(2.2, 0.5, 1.4), Color(0.26, 0.24, 0.20))
+	# Broken masonry, exposed reinforcement and dust piles around the collapsed structure.
+	var rubble_a := _prop_box("Ruin masonry chunk", origin + Vector3(-5.4, 0.28, 5.7), Vector3(1.8, 0.42, 1.1), Color(0.31, 0.29, 0.25))
+	rubble_a.rotation = Vector3(0.08, 0.34, 0.19)
+	var rubble_b := _prop_box("Ruin masonry chunk", origin + Vector3(5.8, 0.22, -3.8), Vector3(1.3, 0.34, 0.8), concrete)
+	rubble_b.rotation = Vector3(-0.12, 0.7, -0.16)
+	var rubble_c := _prop_box("Ruin fallen slab", origin + Vector3(2.6, 0.18, 5.5), Vector3(2.2, 0.28, 0.9), wall)
+	rubble_c.rotation = Vector3(0.04, -0.28, 0.11)
+	for i in range(3):
+		var rebar := _prop_box("Exposed rusted rebar", origin + Vector3(-4.8 + float(i) * 0.24, 0.66, 5.7), Vector3(0.045, 0.85, 0.045), Color(0.25, 0.12, 0.075))
+		rebar.rotation.z = deg_to_rad(24.0 + float(i) * 8.0)
 
 func _build_wrecked_car(origin: Vector3, angle: float) -> void:
 	var car := Node3D.new()
