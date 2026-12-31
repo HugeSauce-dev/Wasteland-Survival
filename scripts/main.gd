@@ -44,8 +44,8 @@ func _build_world() -> void:
 	# Surface terrain is split around the bunker stairwell so the entrance stays open.
 	_make_box("Wasteland Ground West", Vector3(-46.5, -0.6, 0), Vector3(87, 1, 180), Color(0.25, 0.22, 0.16))
 	_make_box("Wasteland Ground East", Vector3(46.5, -0.6, 0), Vector3(87, 1, 180), Color(0.25, 0.22, 0.16))
-	_make_box("Wasteland Ground North", Vector3(0, -0.6, -45), Vector3(6, 1, 90), Color(0.25, 0.22, 0.16))
-	_make_box("Wasteland Ground South", Vector3(0, -0.6, 51), Vector3(6, 1, 78), Color(0.25, 0.22, 0.16))
+	_make_box("Wasteland Ground North", Vector3(0, -0.6, -40.75), Vector3(6, 1, 98.5), Color(0.25, 0.22, 0.16))
+	_make_box("Wasteland Ground South", Vector3(0, -0.6, 56), Vector3(6, 1, 68), Color(0.25, 0.22, 0.16))
 	# Cracked access road leading away from the bunker into the ruined district.
 	_make_box("Broken Asphalt Road", Vector3(0, -0.055, 47), Vector3(8.5, 0.09, 92), Color(0.105, 0.11, 0.105))
 	for z in range(8, 91, 12):
