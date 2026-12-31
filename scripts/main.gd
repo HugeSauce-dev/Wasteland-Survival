@@ -344,6 +344,88 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 	handle.rotation.x = deg_to_rad(90.0)
 	hinge.add_child(handle)
 
+func _make_bunker_concrete_material(tint: Color) -> StandardMaterial3D:
+	# Layered, weather-beaten poured concrete for bunker walls, floors and stairwell.
+	var key := "bunker_concrete_%d_%d_%d" % [roundi(tint.r * 255.0), roundi(tint.g * 255.0), roundi(tint.b * 255.0)]
+	if texture_cache.has(key):
+		var cached: Dictionary = texture_cache[key]
+		var reused := StandardMaterial3D.new()
+		reused.albedo_color = Color.WHITE
+		reused.albedo_texture = cached["albedo"]
+		reused.roughness = 0.96
+		reused.roughness_texture = cached["roughness"]
+		reused.normal_enabled = true
+		reused.normal_texture = cached["normal"]
+		reused.normal_scale = 1.15
+		reused.uv1_scale = Vector3(2.8, 2.8, 2.8)
+		return reused
+
+	const TEX_SIZE := 192
+	var albedo_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var roughness_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var height_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var broad := FastNoiseLite.new()
+	broad.seed = 18421
+	broad.frequency = 0.026
+	broad.fractal_octaves = 4
+	broad.fractal_gain = 0.58
+	var aggregate := FastNoiseLite.new()
+	aggregate.seed = 7291
+	aggregate.frequency = 0.19
+	aggregate.fractal_octaves = 2
+	var crack := FastNoiseLite.new()
+	crack.seed = 9027
+	crack.frequency = 0.047
+	crack.fractal_octaves = 3
+	var damp := FastNoiseLite.new()
+	damp.seed = 441
+	damp.frequency = 0.014
+	damp.fractal_octaves = 2
+	for y in range(TEX_SIZE):
+		for x in range(TEX_SIZE):
+			var large_variation := broad.get_noise_2d(float(x), float(y))
+			var grain := aggregate.get_noise_2d(float(x), float(y))
+			var fracture := absf(crack.get_noise_2d(float(x) + 31.0, float(y) - 17.0))
+			var damp_stain := damp.get_noise_2d(float(x) * 0.55, float(y) * 1.6)
+			var brightness := 0.76 + large_variation * 0.20 + grain * 0.075
+			var pixel := tint * brightness
+			pixel = pixel.lerp(Color(0.105, 0.115, 0.105), maxf(0.0, damp_stain - 0.34) * 0.30)
+			pixel = pixel.lerp(Color(0.39, 0.31, 0.23), maxf(0.0, large_variation - 0.38) * 0.20)
+			var depth := 0.0
+			if fracture < 0.014:
+				pixel = pixel.darkened(0.62)
+				depth = 0.30
+			elif fracture < 0.027:
+				pixel = pixel.darkened(0.28)
+				depth = 0.14
+			if grain < -0.66:
+				pixel = pixel.darkened(0.20)
+			elif grain > 0.70:
+				pixel = pixel.lightened(0.12)
+			albedo_image.set_pixel(x, y, Color(pixel.r, pixel.g, pixel.b, 1.0))
+			var rough := clampf(0.91 + absf(grain) * 0.08 + depth, 0.65, 1.0)
+			roughness_image.set_pixel(x, y, Color(rough, rough, rough, 1.0))
+			var height := clampf(0.52 + large_variation * 0.12 + grain * 0.09 - depth, 0.0, 1.0)
+			height_image.set_pixel(x, y, Color(height, height, height, 1.0))
+	height_image.bump_map_to_normal_map(3.2)
+	var maps := {
+		"albedo": ImageTexture.create_from_image(albedo_image),
+		"roughness": ImageTexture.create_from_image(roughness_image),
+		"normal": ImageTexture.create_from_image(height_image)
+	}
+	texture_cache[key] = maps
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color.WHITE
+	concrete.albedo_texture = maps["albedo"]
+	concrete.metallic = 0.02
+	concrete.roughness = 0.96
+	concrete.roughness_texture = maps["roughness"]
+	concrete.normal_enabled = true
+	concrete.normal_texture = maps["normal"]
+	concrete.normal_scale = 1.15
+	concrete.uv1_scale = Vector3(2.8, 2.8, 2.8)
+	return concrete
+
 func _surface_material(tint: Color, roughness: float) -> StandardMaterial3D:
 	var maps := _get_weathered_maps(tint)
 	var material := StandardMaterial3D.new()
@@ -580,7 +662,11 @@ func _make_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) ->
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	mesh_instance.mesh = mesh
-	mesh_instance.material_override = _surface_material(tint, 0.96)
+	var lower_label := label.to_lower()
+	if lower_label.contains("bunker") or lower_label.contains("stairwell") or lower_label.contains("entrance"):
+		mesh_instance.material_override = _make_bunker_concrete_material(tint)
+	else:
+		mesh_instance.material_override = _surface_material(tint, 0.96)
 	body.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
