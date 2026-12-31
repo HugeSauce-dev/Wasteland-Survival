@@ -163,8 +163,9 @@ func _build_bunker_surface_entrance() -> void:
 		add_child(berm)
 
 	# Two thick steel leaves on hinge pivots. They stand partly open so the stairwell stays usable.
-	_add_bunker_blast_door("Left blast door", Vector3(-2.22, 1.38, 22.0), 1.02, -deg_to_rad(48.0))
-	_add_bunker_blast_door("Right blast door", Vector3(2.22, 1.38, 22.0), -1.02, deg_to_rad(48.0))
+	var bunker_steel := _make_bunker_steel_material()
+	_add_bunker_blast_door("Left blast door", Vector3(-2.22, 1.38, 22.0), 1.02, -deg_to_rad(48.0), bunker_steel)
+	_add_bunker_blast_door("Right blast door", Vector3(2.22, 1.38, 22.0), -1.02, deg_to_rad(48.0), bunker_steel)
 
 	# Rusted frame plates, exposed bolts and battered warning markings.
 	_prop_box("Left door frame steel", Vector3(-2.16, 1.42, 22.48), Vector3(0.16, 2.78, 0.12), Color(0.24, 0.13, 0.085))
@@ -224,7 +225,65 @@ func _build_bunker_surface_entrance() -> void:
 		weed.rotation.z = deg_to_rad(float(i % 3 - 1) * 18.0)
 		add_child(weed)
 
-func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset_x: float, open_angle: float) -> void:
+func _make_bunker_steel_material() -> StandardMaterial3D:
+	# Shared corroded-steel PBR material with worn paint, rust streaks, scratches and pitting.
+	const TEX_SIZE := 128
+	var albedo_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var roughness_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var height_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var rust_noise := FastNoiseLite.new()
+	rust_noise.seed = 4817
+	rust_noise.frequency = 0.055
+	rust_noise.fractal_octaves = 4
+	rust_noise.fractal_gain = 0.62
+	var streak_noise := FastNoiseLite.new()
+	streak_noise.seed = 991
+	streak_noise.frequency = 0.018
+	streak_noise.fractal_octaves = 3
+	var pitting_noise := FastNoiseLite.new()
+	pitting_noise.seed = 2603
+	pitting_noise.frequency = 0.22
+	pitting_noise.fractal_octaves = 2
+	var scratch_noise := FastNoiseLite.new()
+	scratch_noise.seed = 7109
+	scratch_noise.frequency = 0.11
+	scratch_noise.fractal_octaves = 1
+	for y in range(TEX_SIZE):
+		for x in range(TEX_SIZE):
+			var rust_field := rust_noise.get_noise_2d(float(x), float(y))
+			var streak_field := streak_noise.get_noise_2d(float(x) * 0.45, float(y) * 1.7)
+			var pits := pitting_noise.get_noise_2d(float(x), float(y))
+			var scratches := absf(scratch_noise.get_noise_2d(float(x) * 1.8, float(y) * 0.42))
+			var rust_amount := clampf((0.12 - rust_field) * 1.25, 0.0, 0.78)
+			rust_amount = clampf(rust_amount + maxf(0.0, -streak_field - 0.28) * 0.22, 0.0, 0.88)
+			var steel := Color(0.105, 0.135, 0.125)
+			var rust := Color(0.36, 0.155, 0.065)
+			var pixel := steel.lerp(rust, rust_amount)
+			if pits < -0.48:
+				pixel = pixel.darkened(0.32)
+			elif pits > 0.58:
+				pixel = pixel.lightened(0.14)
+			if scratches < 0.018:
+				pixel = pixel.lerp(Color(0.48, 0.39, 0.27), 0.62)
+			albedo_image.set_pixel(x, y, Color(pixel.r, pixel.g, pixel.b, 1.0))
+			var rough := clampf(0.52 + rust_amount * 0.43 + absf(pits) * 0.08, 0.42, 1.0)
+			roughness_image.set_pixel(x, y, Color(rough, rough, rough, 1.0))
+			var height := clampf(0.55 - rust_amount * 0.16 - maxf(0.0, -pits) * 0.12, 0.0, 1.0)
+			height_image.set_pixel(x, y, Color(height, height, height, 1.0))
+	height_image.bump_map_to_normal_map(2.8)
+	var steel_material := StandardMaterial3D.new()
+	steel_material.albedo_color = Color.WHITE
+	steel_material.albedo_texture = ImageTexture.create_from_image(albedo_image)
+	steel_material.metallic = 0.58
+	steel_material.roughness = 0.86
+	steel_material.roughness_texture = ImageTexture.create_from_image(roughness_image)
+	steel_material.normal_enabled = true
+	steel_material.normal_texture = ImageTexture.create_from_image(height_image)
+	steel_material.normal_scale = 0.9
+	steel_material.uv1_scale = Vector3(2.2, 2.2, 2.2)
+	return steel_material
+
+func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset_x: float, open_angle: float, steel_material: StandardMaterial3D) -> void:
 	var hinge := Node3D.new()
 	hinge.name = label + " hinge"
 	hinge.position = hinge_position
@@ -236,7 +295,7 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 	var panel_mesh := BoxMesh.new()
 	panel_mesh.size = Vector3(2.04, 2.72, 0.22)
 	panel.mesh = panel_mesh
-	panel.material_override = _surface_material(Color(0.16, 0.19, 0.17), 0.94)
+	panel.material_override = steel_material
 	panel.position = Vector3(panel_offset_x, 0, 0)
 	hinge.add_child(panel)
 
@@ -247,7 +306,7 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 		var rib_mesh := BoxMesh.new()
 		rib_mesh.size = Vector3(1.88, 0.13, 0.10)
 		rib.mesh = rib_mesh
-		rib.material_override = _surface_material(Color(0.27, 0.16, 0.105), 0.88)
+		rib.material_override = steel_material
 		rib.position = Vector3(panel_offset_x, y, 0.16)
 		hinge.add_child(rib)
 
@@ -256,7 +315,7 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 	var lock_mesh := BoxMesh.new()
 	lock_mesh.size = Vector3(0.14, 2.35, 0.13)
 	lock_bar.mesh = lock_mesh
-	lock_bar.material_override = _surface_material(Color(0.075, 0.085, 0.08), 0.82)
+	lock_bar.material_override = steel_material
 	lock_bar.position = Vector3(panel_offset_x, 0, 0.18)
 	hinge.add_child(lock_bar)
 
@@ -269,7 +328,7 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 		barrel_mesh.bottom_radius = 0.095
 		barrel_mesh.height = 0.24
 		hinge_barrel.mesh = barrel_mesh
-		hinge_barrel.material_override = _surface_material(Color(0.25, 0.13, 0.075), 0.9)
+		hinge_barrel.material_override = steel_material
 		hinge_barrel.position = Vector3(0, y, 0.16)
 		hinge.add_child(hinge_barrel)
 
@@ -280,7 +339,7 @@ func _add_bunker_blast_door(label: String, hinge_position: Vector3, panel_offset
 	handle_mesh.bottom_radius = 0.22
 	handle_mesh.height = 0.07
 	handle.mesh = handle_mesh
-	handle.material_override = _surface_material(Color(0.31, 0.25, 0.17), 0.72)
+	handle.material_override = steel_material
 	handle.position = Vector3(panel_offset_x, 0, 0.25)
 	handle.rotation.x = deg_to_rad(90.0)
 	hinge.add_child(handle)
