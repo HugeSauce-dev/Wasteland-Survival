@@ -24,6 +24,12 @@ var ammo: int = 12
 var reserve_ammo: int = 48
 var fire_cooldown: float = 0.0
 var weapon_root: Node3D
+var muzzle_flash: MeshInstance3D
+var muzzle_light: OmniLight3D
+var recoil_offset := Vector3.ZERO
+var recoil_rotation := Vector3.ZERO
+var gunshot_audio: AudioStreamPlayer
+var reload_audio: AudioStreamPlayer
 
 func _ready() -> void:
 	name = "Player"
@@ -39,8 +45,16 @@ func _ready() -> void:
 	camera.current = true
 	add_child(camera)
 	_build_weapon_viewmodel()
+	_build_audio()
 	_build_touch_controls()
 	_update_hud()
+
+func _process(delta: float) -> void:
+	if is_instance_valid(weapon_root):
+		recoil_offset = recoil_offset.lerp(Vector3.ZERO, minf(1.0, delta * 13.0))
+		recoil_rotation = recoil_rotation.lerp(Vector3.ZERO, minf(1.0, delta * 15.0))
+		weapon_root.position = Vector3(0.28, -0.25, -0.52) + recoil_offset
+		weapon_root.rotation = recoil_rotation
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -235,6 +249,11 @@ func _shoot() -> void:
 		return
 	fire_cooldown = 0.22
 	ammo -= 1
+	recoil_offset = Vector3(0.0, 0.018, 0.095)
+	recoil_rotation = Vector3(deg_to_rad(-3.8), 0.0, 0.0)
+	if is_instance_valid(gunshot_audio):
+		gunshot_audio.play()
+	_show_muzzle_flash()
 	var from := camera.global_position
 	var to := from + (-camera.global_transform.basis.z * 65.0)
 	var query := PhysicsRayQueryParameters3D.create(from, to)
@@ -244,6 +263,9 @@ func _shoot() -> void:
 		var target: Object = hit.get("collider")
 		if target != null and target.has_method("take_damage"):
 			target.take_damage(35.0)
+			_spawn_hit_effect(hit.position, true)
+		else:
+			_spawn_hit_effect(hit.position, false)
 	_update_hud()
 
 func _reload() -> void:
@@ -253,13 +275,94 @@ func _reload() -> void:
 	var loaded := mini(needed, reserve_ammo)
 	ammo += loaded
 	reserve_ammo -= loaded
+	if is_instance_valid(reload_audio):
+		reload_audio.play()
 	_update_hud()
+
+func _show_muzzle_flash() -> void:
+	if not is_instance_valid(muzzle_flash):
+		return
+	muzzle_flash.visible = true
+	muzzle_light.visible = true
+	muzzle_light.light_energy = 2.8
+	get_tree().create_timer(0.055).timeout.connect(func():
+		if is_instance_valid(muzzle_flash):
+			muzzle_flash.visible = false
+			muzzle_light.visible = false
+	)
+
+func _spawn_hit_effect(world_position: Vector3, is_zombie: bool) -> void:
+	var effect := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.075 if is_zombie else 0.045
+	sphere.height = sphere.radius * 2.0
+	effect.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.42, 0.055, 0.035) if is_zombie else Color(1.0, 0.62, 0.2)
+	effect.material_override = mat
+	get_tree().current_scene.add_child(effect)
+	effect.global_position = world_position
+	var tween := create_tween()
+	tween.tween_property(effect, "scale", Vector3.ONE * 2.4, 0.16)
+	tween.tween_callback(effect.queue_free)
+
+func _build_audio() -> void:
+	gunshot_audio = AudioStreamPlayer.new()
+	gunshot_audio.name = "GunshotAudio"
+	gunshot_audio.volume_db = -3.0
+	gunshot_audio.stream = _make_effect_sound(0.14, true)
+	camera.add_child(gunshot_audio)
+	reload_audio = AudioStreamPlayer.new()
+	reload_audio.name = "ReloadAudio"
+	reload_audio.volume_db = -7.0
+	reload_audio.stream = _make_effect_sound(0.20, false)
+	camera.add_child(reload_audio)
+
+func _make_effect_sound(duration: float, gunshot: bool) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope := exp(-t * (34.0 if gunshot else 17.0))
+		var noise := sin(float(i) * 12.9898) * sin(float(i) * 0.173)
+		var wave := (noise * (0.78 if gunshot else 0.22) + sin(TAU * (72.0 if gunshot else 920.0) * t) * (0.85 if gunshot else 0.78)) * envelope
+		var sample := int(clampf(wave, -1.0, 1.0) * 24500.0)
+		bytes.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	return stream
 
 func _build_weapon_viewmodel() -> void:
 	weapon_root = Node3D.new()
 	weapon_root.name = "FirstPersonWeapon"
 	weapon_root.position = Vector3(0.28, -0.25, -0.52)
 	camera.add_child(weapon_root)
+	muzzle_flash = MeshInstance3D.new()
+	muzzle_flash.name = "MuzzleFlash"
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.055
+	flash_mesh.height = 0.11
+	muzzle_flash.mesh = flash_mesh
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.albedo_color = Color(1.0, 0.58, 0.12)
+	muzzle_flash.material_override = flash_mat
+	muzzle_flash.position = Vector3(0, 0.025, -0.96)
+	muzzle_flash.visible = false
+	weapon_root.add_child(muzzle_flash)
+	muzzle_light = OmniLight3D.new()
+	muzzle_light.position = muzzle_flash.position
+	muzzle_light.light_color = Color(1.0, 0.55, 0.18)
+	muzzle_light.omni_range = 4.0
+	muzzle_light.light_energy = 2.8
+	muzzle_light.visible = false
+	weapon_root.add_child(muzzle_light)
 	var steel := _weapon_material(Color(0.075, 0.085, 0.08), 0.82, 0.28)
 	var black_polymer := _weapon_material(Color(0.105, 0.095, 0.075), 0.05, 0.72)
 	var wood := _weapon_material(Color(0.25, 0.16, 0.085), 0.0, 0.82)
