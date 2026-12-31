@@ -201,21 +201,61 @@ func _prop_rock(pos: Vector3, size: float, height_scale: float) -> void:
 	add_child(rock)
 
 func _build_ruined_house(origin: Vector3, style: int) -> void:
+	# Each ruin is assembled from separate architectural pieces, not one solid block.
 	var wall := Color(0.34, 0.31, 0.26) if style == 0 else Color(0.28, 0.29, 0.27)
+	var trim := Color(0.19, 0.20, 0.19)
 	var concrete := Color(0.23, 0.25, 0.24)
-	_make_box("Ruin floor", origin + Vector3(0, 0.12, 0), Vector3(13, 0.24, 10), concrete)
-	_make_box("Ruin rear wall", origin + Vector3(0, 2.0, -4.8), Vector3(13, 4.0, 0.4), wall)
-	_make_box("Ruin left wall", origin + Vector3(-6.3, 2.0, 0), Vector3(0.4, 4.0, 9.6), wall)
-	_make_box("Ruin right wall", origin + Vector3(6.3, 1.5, 1.0), Vector3(0.4, 3.0, 7.0), wall)
-	# Front wall pieces leave a broad doorway and a broken window opening.
-	_make_box("Ruin front left", origin + Vector3(-4.8, 1.8, 4.8), Vector3(3.0, 3.6, 0.4), wall)
-	_make_box("Ruin front right", origin + Vector3(4.9, 1.8, 4.8), Vector3(2.8, 3.6, 0.4), wall)
-	_make_box("Ruin front lintel", origin + Vector3(0.0, 3.45, 4.8), Vector3(6.7, 0.7, 0.4), wall)
-	_prop_box("Broken roof slab", origin + Vector3(-2.4, 4.15, -1.9), Vector3(7.0, 0.28, 5.2), concrete)
-	_prop_box("Exposed roof beam", origin + Vector3(3.7, 3.7, -1.4), Vector3(0.22, 0.22, 7.0), Color(0.20, 0.16, 0.12))
-	_prop_box("Window sill", origin + Vector3(2.0, 1.2, -4.55), Vector3(3.0, 0.18, 0.3), concrete)
-	_prop_box("Interior debris", origin + Vector3(-2.0, 0.35, 1.0), Vector3(2.2, 0.5, 1.4), Color(0.26, 0.24, 0.20))
-	# Broken masonry, exposed reinforcement and dust piles around the collapsed structure.
+	var interior := Color(0.20, 0.21, 0.20)
+
+	# Raised foundation and a broken, walkable concrete floor.
+	_make_box("Ruin foundation", origin + Vector3(0, 0.10, 0), Vector3(13.4, 0.20, 10.4), Color(0.20, 0.21, 0.20))
+	_make_box("Ruin interior floor", origin + Vector3(0, 0.23, 0), Vector3(12.9, 0.12, 9.9), concrete)
+
+	# Rear wall: a broad window opening is framed by separate masonry sections.
+	_make_box("Rear wall left pier", origin + Vector3(-4.75, 2.0, -4.85), Vector3(3.1, 4.0, 0.42), wall)
+	_make_box("Rear wall right pier", origin + Vector3(4.75, 2.0, -4.85), Vector3(3.1, 4.0, 0.42), wall)
+	_make_box("Rear window sill", origin + Vector3(0, 1.0, -4.85), Vector3(6.4, 0.28, 0.42), trim)
+	_make_box("Rear window lintel", origin + Vector3(0, 3.25, -4.85), Vector3(6.4, 1.5, 0.42), wall)
+	_make_box("Rear window divider", origin + Vector3(0, 2.1, -4.85), Vector3(0.16, 2.2, 0.48), trim)
+
+	# Side walls use low window openings and broken upper sections.
+	_make_box("Left wall front section", origin + Vector3(-6.35, 1.45, 2.75), Vector3(0.42, 2.9, 4.2), wall)
+	_make_box("Left wall rear section", origin + Vector3(-6.35, 2.0, -3.0), Vector3(0.42, 4.0, 3.4), wall)
+	_make_box("Left wall window sill", origin + Vector3(-6.35, 1.05, -0.1), Vector3(0.42, 0.25, 2.8), trim)
+	_make_box("Left wall window lintel", origin + Vector3(-6.35, 3.0, -0.1), Vector3(0.42, 1.8, 2.8), wall)
+	_make_box("Left wall window jamb", origin + Vector3(-6.35, 2.0, -1.45), Vector3(0.48, 2.0, 0.16), trim)
+	_make_box("Right wall front pier", origin + Vector3(6.35, 1.5, 2.7), Vector3(0.42, 3.0, 4.3), wall)
+	_make_box("Right wall rear pier", origin + Vector3(6.35, 1.8, -3.4), Vector3(0.42, 3.6, 2.8), wall)
+	_make_box("Right wall broken upper beam", origin + Vector3(6.35, 3.55, -0.25), Vector3(0.48, 0.35, 3.0), trim)
+
+	# Front elevation: real doorway with jambs and a lintel, plus a separate window.
+	_make_box("Front left wall", origin + Vector3(-4.9, 1.8, 4.85), Vector3(2.8, 3.6, 0.42), wall)
+	_make_box("Front right wall", origin + Vector3(4.9, 1.8, 4.85), Vector3(2.8, 3.6, 0.42), wall)
+	_make_box("Front door lintel", origin + Vector3(0, 3.25, 4.85), Vector3(6.8, 0.7, 0.42), wall)
+	_make_box("Door left frame", origin + Vector3(-1.65, 1.45, 4.58), Vector3(0.16, 2.9, 0.16), trim)
+	_make_box("Door right frame", origin + Vector3(1.65, 1.45, 4.58), Vector3(0.16, 2.9, 0.16), trim)
+	_make_box("Front window sill", origin + Vector3(4.9, 1.05, 4.58), Vector3(2.2, 0.2, 0.2), trim)
+	_make_box("Front window lintel", origin + Vector3(4.9, 2.75, 4.58), Vector3(2.2, 0.2, 0.2), trim)
+
+	# Interior partition and doorway make the room feel like a damaged house layout.
+	_make_box("Interior partition", origin + Vector3(-1.0, 1.45, -1.7), Vector3(0.22, 2.9, 4.8), interior)
+	_make_box("Partition doorway lintel", origin + Vector3(-1.0, 2.85, 0.8), Vector3(0.3, 0.2, 1.5), trim)
+	_prop_box("Interior door remnant", origin + Vector3(-1.0, 1.05, 2.0), Vector3(0.08, 2.1, 1.0), Color(0.19, 0.13, 0.08))
+
+	# Partial roof: two offset slabs leave a large collapsed section open to the sky.
+	var roof_a := _prop_box("Remaining roof slab", origin + Vector3(-3.8, 4.05, -2.9), Vector3(5.0, 0.24, 4.0), concrete)
+	roof_a.rotation.z = deg_to_rad(-3.0)
+	var roof_b := _prop_box("Broken roof slab", origin + Vector3(2.6, 3.85, -3.7), Vector3(4.4, 0.22, 2.6), wall)
+	roof_b.rotation = Vector3(deg_to_rad(2.0), deg_to_rad(8.0), deg_to_rad(7.0))
+	var beam := _prop_box("Collapsed roof beam", origin + Vector3(1.5, 2.8, -0.7), Vector3(0.24, 0.24, 7.2), Color(0.20, 0.15, 0.10))
+	beam.rotation.x = deg_to_rad(8.0)
+	beam.rotation.z = deg_to_rad(13.0)
+	_prop_box("Exposed roof joist", origin + Vector3(-4.6, 3.65, 0.0), Vector3(0.18, 0.18, 7.0), Color(0.19, 0.14, 0.10))
+
+	# Exterior trim, steps, broken masonry and exposed reinforcement.
+	_prop_box("Front concrete step", origin + Vector3(0, 0.20, 5.55), Vector3(3.8, 0.22, 1.0), concrete)
+	_prop_box("Corner trim left", origin + Vector3(-6.58, 2.0, 4.4), Vector3(0.12, 4.0, 0.8), trim)
+	_prop_box("Corner trim right", origin + Vector3(6.58, 1.7, 4.5), Vector3(0.12, 3.4, 0.8), trim)
 	var rubble_a := _prop_box("Ruin masonry chunk", origin + Vector3(-5.4, 0.28, 5.7), Vector3(1.8, 0.42, 1.1), Color(0.31, 0.29, 0.25))
 	rubble_a.rotation = Vector3(0.08, 0.34, 0.19)
 	var rubble_b := _prop_box("Ruin masonry chunk", origin + Vector3(5.8, 0.22, -3.8), Vector3(1.3, 0.34, 0.8), concrete)
