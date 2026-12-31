@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
 var status_label: Label
 var inventory_label: Label
+var texture_cache: Dictionary = {}
 
 func _ready() -> void:
 	_build_world()
@@ -111,9 +112,55 @@ func _build_world() -> void:
 
 func _surface_material(tint: Color, roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
+	material.albedo_color = Color.WHITE
 	material.roughness = roughness
+	material.albedo_texture = _get_weathered_texture(tint)
+	material.uv1_scale = Vector3(5.0, 5.0, 5.0)
 	return material
+
+func _get_weathered_texture(tint: Color) -> Texture2D:
+	var key := "%d_%d_%d" % [roundi(tint.r * 255.0), roundi(tint.g * 255.0), roundi(tint.b * 255.0)]
+	if texture_cache.has(key):
+		return texture_cache[key]
+	const TEX_SIZE := 192
+	var image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = 741
+	broad_noise.frequency = 0.025
+	broad_noise.fractal_octaves = 4
+	broad_noise.fractal_gain = 0.58
+	var fine_noise := FastNoiseLite.new()
+	fine_noise.seed = 1984
+	fine_noise.frequency = 0.12
+	fine_noise.fractal_octaves = 2
+	var crack_noise := FastNoiseLite.new()
+	crack_noise.seed = 5521
+	crack_noise.frequency = 0.052
+	crack_noise.fractal_octaves = 3
+	for y in range(TEX_SIZE):
+		for x in range(TEX_SIZE):
+			var broad := broad_noise.get_noise_2d(float(x), float(y))
+			var fine := fine_noise.get_noise_2d(float(x), float(y))
+			var crack := absf(crack_noise.get_noise_2d(float(x) + 91.0, float(y) - 37.0))
+			var brightness := 0.78 + broad * 0.19 + fine * 0.075
+			var pixel := tint * brightness
+			# Dusty tan deposits and old rust stains.
+			var stain := maxf(0.0, broad - 0.28) * 0.22
+			pixel = pixel.lerp(Color(0.37, 0.25, 0.15), stain)
+			# Thin dark fractures give concrete and asphalt a worn, cracked finish.
+			if crack < 0.022:
+				pixel = pixel.darkened(0.58)
+			elif crack < 0.045:
+				pixel = pixel.darkened(0.22)
+			# Fine grit and soot flecks.
+			if fine < -0.62:
+				pixel = pixel.darkened(0.18)
+			elif fine > 0.68:
+				pixel = pixel.lightened(0.10)
+			image.set_pixel(x, y, Color(pixel.r, pixel.g, pixel.b, 1.0))
+	var texture := ImageTexture.create_from_image(image)
+	texture_cache[key] = texture
+	return texture
 
 func _prop_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -233,10 +280,7 @@ func _make_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) ->
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.roughness = 0.92
-	mesh_instance.material_override = material
+	mesh_instance.material_override = _surface_material(tint, 0.96)
 	body.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
