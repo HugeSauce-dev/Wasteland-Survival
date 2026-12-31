@@ -111,19 +111,26 @@ func _build_world() -> void:
 			_prop_box("Scattered concrete rubble", Vector3(px, 0.15, pz), Vector3(rng.randf_range(0.3, 1.2), rng.randf_range(0.2, 0.6), rng.randf_range(0.3, 1.0)), Color(0.34, 0.32, 0.27))
 
 func _surface_material(tint: Color, roughness: float) -> StandardMaterial3D:
+	var maps := _get_weathered_maps(tint)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color.WHITE
+	material.albedo_texture = maps["albedo"]
 	material.roughness = roughness
-	material.albedo_texture = _get_weathered_texture(tint)
+	material.roughness_texture = maps["roughness"]
+	material.normal_enabled = true
+	material.normal_texture = maps["normal"]
+	material.normal_scale = 0.65
 	material.uv1_scale = Vector3(5.0, 5.0, 5.0)
 	return material
 
-func _get_weathered_texture(tint: Color) -> Texture2D:
+func _get_weathered_maps(tint: Color) -> Dictionary:
 	var key := "%d_%d_%d" % [roundi(tint.r * 255.0), roundi(tint.g * 255.0), roundi(tint.b * 255.0)]
 	if texture_cache.has(key):
 		return texture_cache[key]
 	const TEX_SIZE := 192
-	var image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var albedo_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var roughness_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
+	var height_image := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
 	var broad_noise := FastNoiseLite.new()
 	broad_noise.seed = 741
 	broad_noise.frequency = 0.025
@@ -144,23 +151,32 @@ func _get_weathered_texture(tint: Color) -> Texture2D:
 			var crack := absf(crack_noise.get_noise_2d(float(x) + 91.0, float(y) - 37.0))
 			var brightness := 0.78 + broad * 0.19 + fine * 0.075
 			var pixel := tint * brightness
-			# Dusty tan deposits and old rust stains.
 			var stain := maxf(0.0, broad - 0.28) * 0.22
 			pixel = pixel.lerp(Color(0.37, 0.25, 0.15), stain)
-			# Thin dark fractures give concrete and asphalt a worn, cracked finish.
+			var fracture := 0.0
 			if crack < 0.022:
 				pixel = pixel.darkened(0.58)
+				fracture = 0.24
 			elif crack < 0.045:
 				pixel = pixel.darkened(0.22)
-			# Fine grit and soot flecks.
+				fracture = 0.10
 			if fine < -0.62:
 				pixel = pixel.darkened(0.18)
 			elif fine > 0.68:
 				pixel = pixel.lightened(0.10)
-			image.set_pixel(x, y, Color(pixel.r, pixel.g, pixel.b, 1.0))
-	var texture := ImageTexture.create_from_image(image)
-	texture_cache[key] = texture
-	return texture
+			albedo_image.set_pixel(x, y, Color(pixel.r, pixel.g, pixel.b, 1.0))
+			var rough := clampf(0.88 + fine * 0.09 + fracture, 0.55, 1.0)
+			roughness_image.set_pixel(x, y, Color(rough, rough, rough, 1.0))
+			var height := clampf(0.52 + broad * 0.18 + fine * 0.10 - fracture, 0.0, 1.0)
+			height_image.set_pixel(x, y, Color(height, height, height, 1.0))
+	height_image.bump_map_to_normal_map(2.2)
+	var maps := {
+		"albedo": ImageTexture.create_from_image(albedo_image),
+		"roughness": ImageTexture.create_from_image(roughness_image),
+		"normal": ImageTexture.create_from_image(height_image)
+	}
+	texture_cache[key] = maps
+	return maps
 
 func _prop_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
