@@ -14,6 +14,8 @@ var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
+var hit_reaction: float = 0.0
+var original_torso_material: StandardMaterial3D
 
 func _ready() -> void:
 	var collider := CollisionShape3D.new()
@@ -25,6 +27,7 @@ func _ready() -> void:
 	add_child(collider)
 	var sickly := _mat(Color(0.32, 0.39, 0.27))
 	var shirt := _mat(Color(0.19, 0.22, 0.18))
+	original_torso_material = shirt
 	var torn_cloth := _mat(Color(0.11, 0.13, 0.11))
 	torso = _capsule("Torn shirt torso", 0.38, 1.15, shirt, Vector3(0, 1.05, 0))
 	head = MeshInstance3D.new()
@@ -46,6 +49,7 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	anim_time += delta
+	hit_reaction = maxf(0.0, hit_reaction - delta)
 	attack_timer = maxf(0.0, attack_timer - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -90,6 +94,21 @@ func take_damage(amount: float) -> void:
 	if dead:
 		return
 	health -= amount
+	hit_reaction = 0.18
+	if is_instance_valid(torso):
+		torso.rotation.x = -0.28
+		# Brief red-tinted impact flash without changing the zombie's body type.
+		var flash_mat := _mat(Color(0.42, 0.075, 0.055))
+		torso.material_override = flash_mat
+		get_tree().create_timer(0.12).timeout.connect(func():
+			if is_instance_valid(torso) and not dead:
+				torso.material_override = original_torso_material
+		)
+	if is_instance_valid(target):
+		var away := global_position - target.global_position
+		away.y = 0.0
+		if away.length() > 0.01:
+			velocity += away.normalized() * 1.8
 	if health <= 0.0:
 		_die()
 
