@@ -73,8 +73,11 @@ func _build_world() -> void:
 	for i in range(10):
 		var step_z := 9.65 + float(i) * 1.05
 		var step_top := -4.65 + float(i) * 0.48
-		var step := _prop_box("Bunker stair tread", Vector3(0, step_top - 0.13, step_z), Vector3(4.2, 0.26, 1.18), Color(0.29, 0.30, 0.29))
-		_prop_box("Stair nosing", Vector3(0, step_top + 0.015, step_z - 0.48), Vector3(4.2, 0.045, 0.08), Color(0.42, 0.39, 0.31))
+		# Use StaticBody3D stair treads so the player can physically walk up them.
+		_make_box("Bunker stair tread", Vector3(0, step_top - 0.13, step_z), Vector3(4.2, 0.26, 1.18), Color(0.29, 0.30, 0.29))
+		_make_box("Stair nosing", Vector3(0, step_top + 0.015, step_z - 0.48), Vector3(4.2, 0.045, 0.08), Color(0.42, 0.39, 0.31))
+	# A solid top landing bridges the final stair to the outdoor ground level.
+	_make_box("Bunker stair surface landing", Vector3(0, -0.20, 20.45), Vector3(4.2, 0.20, 1.8), Color(0.30, 0.31, 0.29))
 	# Tall retaining walls follow the stair slope and keep the player on the steps.
 	for i in range(5):
 		var wall_z := 11.0 + float(i) * 2.0
