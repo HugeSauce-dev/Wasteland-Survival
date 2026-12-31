@@ -14,8 +14,9 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-42, -32, 0)
+	sun.light_energy = 1.05
+	sun.shadow_enabled = true
 	add_child(sun)
 
 	var world_env := WorldEnvironment.new()
@@ -23,16 +24,31 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.12, 0.18, 0.25)
-	sky_mat.sky_horizon_color = Color(0.55, 0.48, 0.37)
+	sky_mat.sky_top_color = Color(0.075, 0.105, 0.14)
+	sky_mat.sky_horizon_color = Color(0.48, 0.39, 0.29)
+	sky_mat.ground_bottom_color = Color(0.12, 0.11, 0.09)
+	sky_mat.ground_horizon_color = Color(0.35, 0.29, 0.22)
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.65
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.48, 0.42, 0.34)
+	env.fog_density = 0.0018
 	world_env.environment = env
 	add_child(world_env)
 
-	_make_box("Wasteland Ground", Vector3(0, -0.6, 0), Vector3(180, 1, 180), Color(0.27, 0.25, 0.19))
+	var dirt := _surface_material(Color(0.25, 0.22, 0.16), 1.0)
+	_make_box("Wasteland Ground", Vector3(0, -0.6, 0), Vector3(180, 1, 180), Color(0.25, 0.22, 0.16))
+	# Cracked access road leading away from the bunker into the ruined district.
+	_make_box("Broken Asphalt Road", Vector3(0, -0.055, 47), Vector3(8.5, 0.09, 92), Color(0.105, 0.11, 0.105))
+	for z in range(8, 91, 12):
+		_prop_box("Faded road marking", Vector3(0, 0.0, float(z)), Vector3(0.12, 0.012, 4.2), Color(0.62, 0.52, 0.32))
+	_prop_box("Roadside left curb", Vector3(-4.45, -0.015, 47), Vector3(0.22, 0.18, 92), Color(0.31, 0.29, 0.25))
+	_prop_box("Roadside right curb", Vector3(4.45, -0.015, 47), Vector3(0.22, 0.18, 92), Color(0.31, 0.29, 0.25))
+
+	# Bunker safe room: solid concrete shell with an open entrance.
 	_make_box("Bunker Floor", Vector3(0, 0, 0), Vector3(18, 0.35, 18), Color(0.32, 0.34, 0.35))
 	_make_box("Back Wall", Vector3(0, 2, -9), Vector3(18, 4, 0.5), Color(0.24, 0.27, 0.29))
 	_make_box("Left Wall", Vector3(-9, 2, 0), Vector3(0.5, 4, 18), Color(0.24, 0.27, 0.29))
@@ -40,9 +56,174 @@ func _build_world() -> void:
 	_make_box("Ceiling", Vector3(0, 4.2, 0), Vector3(18, 0.4, 18), Color(0.19, 0.21, 0.22))
 	_make_box("Front Left", Vector3(-6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
 	_make_box("Front Right", Vector3(6.2, 2, 9), Vector3(5.6, 4, 0.5), Color(0.24, 0.27, 0.29))
-	_make_box("Ruined Building A", Vector3(24, 3, -18), Vector3(12, 6, 10), Color(0.34, 0.29, 0.23))
-	_make_box("Ruined Building B", Vector3(-28, 2, -30), Vector3(15, 4, 12), Color(0.31, 0.30, 0.27))
-	_make_box("Concrete Debris", Vector3(18, 0.7, 22), Vector3(5, 1.4, 3), Color(0.38, 0.36, 0.31))
+	_prop_box("Bunker blast door", Vector3(0, 1.75, 8.72), Vector3(6.6, 3.5, 0.18), Color(0.12, 0.16, 0.16))
+	_prop_box("Door warning stripe", Vector3(0, 0.22, 8.60), Vector3(5.8, 0.12, 0.025), Color(0.78, 0.48, 0.12))
+	_prop_box("Bunker ventilation unit", Vector3(-7.2, 4.55, -6.8), Vector3(2.0, 0.55, 1.5), Color(0.17, 0.19, 0.18))
+	for i in range(5):
+		_prop_box("Vent grille", Vector3(-7.2, 4.84, -7.35 + float(i) * 0.25), Vector3(1.45, 0.035, 0.07), Color(0.055, 0.065, 0.06))
+
+	# Ruined roadside buildings with actual open interiors, doors and windows.
+	_build_ruined_house(Vector3(27, 0, -28), 0)
+	_build_ruined_house(Vector3(-34, 0, -37), 1)
+	_build_ruined_house(Vector3(43, 0, 42), 2)
+	# Wrecked vehicles and roadside barricades.
+	_build_wrecked_car(Vector3(8.5, 0, 29), -0.22)
+	_build_wrecked_car(Vector3(-10, 0, 62), 0.16)
+	_build_barricade(Vector3(-7, 0, 21), 0.12)
+	_build_barricade(Vector3(7, 0, 52), -0.18)
+
+	# Broken perimeter fencing around a deserted checkpoint.
+	for x in range(-22, 24, 4):
+		if absf(float(x)) > 7.0:
+			_prop_box("Checkpoint fence post", Vector3(float(x), 1.0, 76), Vector3(0.16, 2.0, 0.16), Color(0.25, 0.24, 0.20))
+	for x in range(-22, 23, 4):
+		_prop_box("Checkpoint fence rail", Vector3(float(x), 1.55, 76), Vector3(4.0, 0.12, 0.12), Color(0.22, 0.23, 0.20))
+	_prop_box("Checkpoint sign", Vector3(-15, 3.2, 75.7), Vector3(5.0, 1.3, 0.16), Color(0.18, 0.23, 0.19))
+	_prop_box("Checkpoint sign lettering", Vector3(-15, 3.25, 75.58), Vector3(3.8, 0.08, 0.025), Color(0.78, 0.69, 0.46))
+
+	# Rubble fields, rocks, dead trees and utility poles add silhouettes across the map.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 82461
+	for i in range(46):
+		var x := rng.randf_range(-78.0, 78.0)
+		var z := rng.randf_range(-78.0, 88.0)
+		if Vector2(x, z).length() < 13.0 or (absf(x) < 5.5 and z > 8.0 and z < 90.0):
+			continue
+		var rock_size := rng.randf_range(0.45, 1.7)
+		_prop_rock(Vector3(x, -0.02, z), rock_size, rng.randf_range(0.7, 1.5))
+	for i in range(18):
+		var x := rng.randf_range(-75.0, 75.0)
+		var z := rng.randf_range(-75.0, 85.0)
+		if Vector2(x, z).length() < 16.0:
+			continue
+		_build_dead_tree(Vector3(x, 0, z), rng.randf_range(0.75, 1.25))
+	for z in [18.0, 42.0, 66.0]:
+		_build_power_pole(Vector3(-7.0, 0, z))
+		_build_power_pole(Vector3(7.0, 0, z))
+
+	# Small concrete drainage channel and scattered debris near the road.
+	_prop_box("Drainage channel", Vector3(13, -0.02, 48), Vector3(1.1, 0.18, 56), Color(0.22, 0.23, 0.22))
+	for i in range(12):
+		var px := rng.randf_range(-17.0, 17.0)
+		var pz := rng.randf_range(12.0, 88.0)
+		if absf(px) > 5.5:
+			_prop_box("Scattered concrete rubble", Vector3(px, 0.15, pz), Vector3(rng.randf_range(0.3, 1.2), rng.randf_range(0.2, 0.6), rng.randf_range(0.3, 1.0)), Color(0.34, 0.32, 0.27))
+
+func _surface_material(tint: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = roughness
+	return material
+
+func _prop_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	part.mesh = mesh
+	part.material_override = _surface_material(tint, 0.92)
+	part.position = pos
+	add_child(part)
+	return part
+
+func _prop_rock(pos: Vector3, size: float, height_scale: float) -> void:
+	var rock := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = size
+	mesh.height = size * 1.35 * height_scale
+	rock.mesh = mesh
+	rock.material_override = _surface_material(Color(0.30, 0.29, 0.26), 1.0)
+	rock.position = pos + Vector3(0, size * 0.34, 0)
+	rock.scale = Vector3(1.25, 0.72, 0.9)
+	add_child(rock)
+
+func _build_ruined_house(origin: Vector3, style: int) -> void:
+	var wall := Color(0.34, 0.31, 0.26) if style == 0 else Color(0.28, 0.29, 0.27)
+	var concrete := Color(0.23, 0.25, 0.24)
+	_make_box("Ruin floor", origin + Vector3(0, 0.12, 0), Vector3(13, 0.24, 10), concrete)
+	_make_box("Ruin rear wall", origin + Vector3(0, 2.0, -4.8), Vector3(13, 4.0, 0.4), wall)
+	_make_box("Ruin left wall", origin + Vector3(-6.3, 2.0, 0), Vector3(0.4, 4.0, 9.6), wall)
+	_make_box("Ruin right wall", origin + Vector3(6.3, 1.5, 1.0), Vector3(0.4, 3.0, 7.0), wall)
+	# Front wall pieces leave a broad doorway and a broken window opening.
+	_make_box("Ruin front left", origin + Vector3(-4.8, 1.8, 4.8), Vector3(3.0, 3.6, 0.4), wall)
+	_make_box("Ruin front right", origin + Vector3(4.9, 1.8, 4.8), Vector3(2.8, 3.6, 0.4), wall)
+	_make_box("Ruin front lintel", origin + Vector3(0.0, 3.45, 4.8), Vector3(6.7, 0.7, 0.4), wall)
+	_prop_box("Broken roof slab", origin + Vector3(-2.4, 4.15, -1.9), Vector3(7.0, 0.28, 5.2), concrete)
+	_prop_box("Exposed roof beam", origin + Vector3(3.7, 3.7, -1.4), Vector3(0.22, 0.22, 7.0), Color(0.20, 0.16, 0.12))
+	_prop_box("Window sill", origin + Vector3(2.0, 1.2, -4.55), Vector3(3.0, 0.18, 0.3), concrete)
+	_prop_box("Interior debris", origin + Vector3(-2.0, 0.35, 1.0), Vector3(2.2, 0.5, 1.4), Color(0.26, 0.24, 0.20))
+
+func _build_wrecked_car(origin: Vector3, angle: float) -> void:
+	var car := Node3D.new()
+	car.name = "Abandoned wrecked car"
+	car.position = origin
+	car.rotation.y = angle
+	add_child(car)
+	_add_car_part(car, "Rusty chassis", Vector3(0, 0.72, 0), Vector3(2.1, 0.72, 4.0), Color(0.25, 0.18, 0.13))
+	_add_car_part(car, "Crushed cabin", Vector3(0, 1.35, -0.15), Vector3(1.75, 0.72, 1.9), Color(0.17, 0.19, 0.18))
+	_add_car_part(car, "Hood", Vector3(0, 1.0, -1.45), Vector3(1.9, 0.18, 1.0), Color(0.29, 0.22, 0.15))
+	_add_car_part(car, "Broken windshield", Vector3(0, 1.72, -0.95), Vector3(1.45, 0.035, 0.72), Color(0.10, 0.15, 0.15))
+	for x in [-1.0, 1.0]:
+		for z in [-1.25, 1.25]:
+			var wheel := MeshInstance3D.new()
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 0.38
+			cylinder.bottom_radius = 0.38
+			cylinder.height = 0.22
+			wheel.mesh = cylinder
+			wheel.material_override = _surface_material(Color(0.045, 0.05, 0.05), 1.0)
+			wheel.position = Vector3(x, 0.38, z)
+			wheel.rotation.z = deg_to_rad(90)
+			car.add_child(wheel)
+
+func _add_car_part(parent: Node3D, label: String, pos: Vector3, size: Vector3, tint: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.material_override = _surface_material(tint, 0.88)
+	part.position = pos
+	parent.add_child(part)
+
+func _build_barricade(origin: Vector3, angle: float) -> void:
+	var barrier := Node3D.new()
+	barrier.position = origin
+	barrier.rotation.y = angle
+	add_child(barrier)
+	_add_car_part(barrier, "Concrete road barrier", Vector3(0, 0.45, 0), Vector3(3.2, 0.9, 0.7), Color(0.34, 0.32, 0.27))
+	for x in [-0.9, 0.0, 0.9]:
+		_add_car_part(barrier, "Warning stripe", Vector3(x, 0.47, -0.36), Vector3(0.28, 0.72, 0.035), Color(0.78, 0.49, 0.12))
+
+func _build_dead_tree(origin: Vector3, scale_factor: float) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12 * scale_factor
+	trunk_mesh.bottom_radius = 0.28 * scale_factor
+	trunk_mesh.height = 3.2 * scale_factor
+	trunk.mesh = trunk_mesh
+	trunk.material_override = _surface_material(Color(0.18, 0.14, 0.10), 1.0)
+	trunk.position = origin + Vector3(0, 1.6 * scale_factor, 0)
+	trunk.rotation.z = 0.12
+	add_child(trunk)
+	for i in range(3):
+		var branch := MeshInstance3D.new()
+		var branch_mesh := CylinderMesh.new()
+		branch_mesh.top_radius = 0.045 * scale_factor
+		branch_mesh.bottom_radius = 0.11 * scale_factor
+		branch_mesh.height = 1.65 * scale_factor
+		branch.mesh = branch_mesh
+		branch.material_override = trunk.material_override
+		branch.position = origin + Vector3((float(i) - 1.0) * 0.52 * scale_factor, (2.0 + float(i) * 0.34) * scale_factor, 0)
+		branch.rotation.z = deg_to_rad(-42.0 + float(i) * 38.0)
+		add_child(branch)
+
+func _build_power_pole(origin: Vector3) -> void:
+	_prop_box("Power pole", origin + Vector3(0, 3.0, 0), Vector3(0.22, 6.0, 0.22), Color(0.19, 0.16, 0.12))
+	_prop_box("Power crossbar", origin + Vector3(0, 5.6, 0), Vector3(2.0, 0.16, 0.16), Color(0.18, 0.17, 0.14))
+	for x in [-0.7, 0.0, 0.7]:
+		_prop_box("Power insulator", origin + Vector3(x, 5.85, 0), Vector3(0.16, 0.35, 0.16), Color(0.25, 0.27, 0.24))
+
 
 func _make_box(label: String, pos: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var body := StaticBody3D.new()
